@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee Roulette</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #FAF7F2;
+    --espresso: #2C1A0E;
+    --caramel: #C8873A;
+    --latte: #D4A96A;
+    --foam: #EDE8DF;
+    --muted: #8C7B6B;
+  }
+
+  body {
+    background: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    color: var(--espresso);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.4rem;
+    color: var(--espresso);
+    letter-spacing: -0.5px;
+  }
+
+  header p {
+    margin-top: 0.4rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 300;
+  }
+
+  .layout {
+    display: flex;
+    gap: 3rem;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* Wheel */
+  .wheel-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .wheel-container {
+    position: relative;
+    width: 320px;
+    height: 320px;
+  }
+
+  .wheel-container::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: conic-gradient(var(--caramel), var(--latte), var(--caramel), var(--espresso), var(--caramel));
+    z-index: 0;
+  }
+
+  #wheel {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    z-index: 1;
+    transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 1.0);
+  }
+
+  .pointer {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    width: 0;
+    height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 28px solid var(--espresso);
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  }
+
+  .spin-btn {
+    background: var(--espresso);
+    color: var(--cream);
+    border: none;
+    padding: 0.85rem 2.5rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .spin-btn:hover { background: #1a0e06; }
+  .spin-btn:active { transform: scale(0.97); }
+  .spin-btn:disabled { background: var(--muted); cursor: not-allowed; }
+
+  /* Result */
+  .result-box {
+    min-height: 60px;
+    text-align: center;
+    transition: opacity 0.4s;
+  }
+
+  .result-box .label {
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .result-box .name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    color: var(--caramel);
+    margin-top: 0.2rem;
+  }
+
+  .result-box .tagline {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+    font-style: italic;
+  }
+
+  /* Team panel */
+  .team-panel {
+    background: white;
+    border: 1px solid var(--foam);
+    border-radius: 4px;
+    padding: 1.5rem;
+    width: 240px;
+    box-shadow: 0 2px 12px rgba(44,26,14,0.06);
+  }
+
+  .team-panel h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    color: var(--espresso);
+    border-bottom: 1px solid var(--foam);
+    padding-bottom: 0.6rem;
+  }
+
+  .member-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .member-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .member-item input[type="text"] {
+    flex: 1;
+    border: 1px solid var(--foam);
+    border-radius: 2px;
+    padding: 0.4rem 0.6rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    color: var(--espresso);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .member-item input:focus { border-color: var(--caramel); }
+
+  .remove-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 2px;
+    transition: color 0.2s;
+  }
+  .remove-btn:hover { color: #c0392b; }
+
+  .add-btn {
+    background: none;
+    border: 1px dashed var(--caramel);
+    color: var(--caramel);
+    width: 100%;
+    padding: 0.45rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .add-btn:hover { background: #fdf3e7; }
+
+  .history {
+    margin-top: 1.2rem;
+    border-top: 1px solid var(--foam);
+    padding-top: 1rem;
+  }
+
+  .history h3 {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+
+  .history-list {
+    list-style: none;
+    font-size: 0.82rem;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .history-list li span { color: var(--caramel); font-weight: 500; }
+
+  @media (max-width: 640px) {
+    .layout { flex-direction: column; align-items: center; }
+    .team-panel { width: 100%; max-width: 320px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>☕ Coffee Roulette</h1>
+  <p>Determining today's generous benefactor with complete impartiality.</p>
+</header>
+
+<div class="layout">
+  <div class="wheel-wrap">
+    <div class="wheel-container">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="320" height="320"></canvas>
+    </div>
+
+    <div class="result-box" id="result" style="opacity:0">
+      <div class="label">Today's barista</div>
+      <div class="name" id="result-name"></div>
+      <div class="tagline" id="result-tagline"></div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="spin()">Spin the Wheel</button>
+  </div>
+
+  <div class="team-panel">
+    <h2>Team Members</h2>
+    <ul class="member-list" id="memberList"></ul>
+    <button class="add-btn" onclick="addMember()">+ Add member</button>
+
+    <div class="history">
+      <h3>Recent Victims</h3>
+      <ul class="history-list" id="historyList">
+        <li style="color:#ccc;font-style:italic">No spins yet</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const COLORS = [
+    '#2C1A0E','#C8873A','#6B3F1A','#D4A96A','#4A2C14',
+    '#E8C99A','#3D2210','#B87333','#8B5E3C','#F0D9B5'
+  ];
+
+  const TAGLINES = [
+    "Congratulations! Your generosity knows no bounds.",
+    "The wheel has spoken. Resistance is futile.",
+    "A round of applause for today's hero.",
+    "Destiny has chosen wisely.",
+    "Some call it luck. The wheel calls it justice.",
+    "Please proceed to the nearest café immediately.",
+    "The algorithm is always right.",
+    "Your colleagues thank you in advance.",
+    "Today you buy coffee. Tomorrow, glory.",
+    "Statistically, this was bound to happen."
+  ];
+
+  let members = ['Alex','Jordan','Sam','Taylor','Morgan','Casey','Riley'];
+  let spinning = false;
+  let currentAngle = 0;
+  let history = [];
+
+  function renderMembers() {
+    const list = document.getElementById('memberList');
+    list.innerHTML = '';
+    members.forEach((m, i) => {
+      const li = document.createElement('li');
+      li.className = 'member-item';
+      li.innerHTML = `
+        <input type="text" value="${m}" onchange="members[${i}]=this.value;drawWheel()" placeholder="Name" />
+        <button class="remove-btn" onclick="removeMember(${i})">×</button>
+      `;
+      list.appendChild(li);
+    });
+    drawWheel();
+  }
+
+  function addMember() {
+    members.push('New Member');
+    renderMembers();
+  }
+
+  function removeMember(i) {
+    if (members.length <= 2) return;
+    members.splice(i, 1);
+    renderMembers();
+  }
+
+  function drawWheel(highlightIndex = -1) {
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const r = cx - 4;
+    const n = members.length;
+    const arc = (2 * Math.PI) / n;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    members.forEach((name, i) => {
+      const start = i * arc - Math.PI / 2;
+      const end = start + arc;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = highlightIndex === i ? '#FFD700' : COLORS[i % COLORS.length];
+      ctx.fill();
+      ctx.strokeStyle = '#FAF7F2';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + arc / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FAF7F2';
+      ctx.font = `500 ${Math.min(13, 120 / n)}px 'DM Sans', sans-serif`;
+      ctx.fillText(name.length > 10 ? name.slice(0,9)+'…' : name, r - 10, 4);
+      ctx.restore();
+    });
+
+    // Center circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22, 0, 2 * Math.PI);
+    ctx.fillStyle = '#FAF7F2';
+    ctx.fill();
+    ctx.strokeStyle = '#2C1A0E';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function spin() {
+    if (spinning || members.length < 2) return;
+    spinning = true;
+    document.getElementById('spinBtn').disabled = true;
+    document.getElementById('result').style.opacity = '0';
+
+    const extraSpins = (5 + Math.floor(Math.random() * 5)) * 360;
+    const targetIndex = Math.floor(Math.random() * members.length);
+    const arc = 360 / members.length;
+    const targetAngle = extraSpins + (360 - (targetIndex * arc + arc / 2));
+
+    const wheel = document.getElementById('wheel');
+    currentAngle += targetAngle;
+    wheel.style.transform = `rotate(${currentAngle}deg)`;
+
+    setTimeout(() => {
+      spinning = false;
+      document.getElementById('spinBtn').disabled = false;
+
+      const winner = members[targetIndex];
+      document.getElementById('result-name').textContent = winner;
+      document.getElementById('result-tagline').textContent =
+        TAGLINES[Math.floor(Math.random() * TAGLINES.length)];
+      document.getElementById('result').style.opacity = '1';
+
+      // History
+      history.unshift(winner);
+      if (history.length > 5) history.pop();
+      const hList = document.getElementById('historyList');
+      hList.innerHTML = history.map((n, i) =>
+        `<li>${i === 0 ? '<span>' + n + '</span>' : n}</li>`
+      ).join('');
+
+      drawWheel(targetIndex);
+    }, 4100);
+  }
+
+  renderMembers();
+</script>
+</body>
+</html>
